@@ -1,31 +1,24 @@
 # Keyboard GIF Maker
 
-Pipelines for making loop GIFs that fit keyboard mini-screens:
+Codex 在本地制作键盘屏幕视频和循环 GIF。四款键盘默认使用动态立绘 Idle，用户可以指定其他动作、构图和时长。生成、重试、转码都在本地完成，无需外部视频生成服务。
 
-| Keyboard | Skill | Delivery |
-|----------|--------|----------|
-| EPOMAKER RT100 Pro | `skills/generating-rt100pro-gifs` | 240×240 |
-| EPOMAKER RT85 | `skills/generating-rt85-gifs` | 320×172 landscape |
-| Qwertykeys QK100 Mk2 | `skills/generating-qk100-gifs` | 135×240 portrait |
+| 键盘 | 技能 | 宽×高 | 最大帧数 | 每帧时长 |
+|---|---|---|---|---|
+| EPOMAKER RT100 Pro | [generating-rt100pro-gifs](skills/generating-rt100pro-gifs/SKILL.md) | 240×240 | 55 | 100 ms |
+| EPOMAKER RT85 | [generating-rt85-gifs](skills/generating-rt85-gifs/SKILL.md) | 320×172 横屏 | 51 | 100–120 ms |
+| Qwertykeys QK100 Mk2 | [generating-qk100-gifs](skills/generating-qk100-gifs/SKILL.md) | 135×240 竖屏 | 128 | 100 ms |
+| Qwertykeys QK65 Mk3 | [generating-qk65-gifs](skills/generating-qk65-gifs/SKILL.md) | 172×320 竖屏 | 128 | 100 ms |
 
-Each skill is a standalone package: `SKILL.md`, `scripts/`, and `agents/`.
+## 使用
 
-## Install a skill
+[安装对应的技能](skills/README.md) 后，向 Codex 提供参考图片或视频，说明键盘型号。例如「用这张图做 QK65 Mk3 的 6 秒待机 GIF，保留弓和飘带」。
 
-Copy or symlink one package into your Grok / Codex skills directory:
+- 新制视频默认联合使用 `create-avatar` 与 `imgtoavatar`，共用本机 Mesh Avatar Studio。技能缺失、不适合素材或效果不足时，Codex 会自行编程补充或替代。
+- 已有循环视频可直接转码。默认在 `output/rt100pro/`、`output/rt85/`、`output/qk100/` 或 `output/qk65/` 下交付，新制保留 MP4 和 GIF，直转只输出 GIF。
+- 编码后按机型检查尺寸、帧数、播放时长、无限循环和接缝，在目标尺寸复查呼吸、眨眼和边缘。超出硬件时长范围时说明实际播放时长。
 
-```bash
-ln -sfn "$(pwd)/skills/generating-rt85-gifs" ~/.grok/skills/generating-rt85-gifs
-ln -sfn "$(pwd)/skills/generating-rt85-gifs" ~/.codex/skills/generating-rt85-gifs
-```
+`tools/` 包含打包脚本和早期 RT100 Pro 辅助工具，`docs/` 保留历史设计笔记。
 
-Zipped copies live in `skills/packages/`.
+## 动作控制
 
-## Layout
-
-- `skills/` — the three screen-GIF skills
-- `output/rt100pro/`, `output/rt85/`, `output/qk100/` — generated GIFs and source MP4s
-- `tools/` — local helpers used by earlier RT100 Pro runs
-- `docs/` — design notes for the six-panel RT100 Pro GIF
-
-Run a skill from Grok / Codex with `/generating-rt85-gifs` (or the matching name). Keep each keyboard’s files in its own `output/` folder.
+普通空手 Idle 按需使用局部控制。手持道具或复杂动作启用完整骨骼，优先实现指定幅度。Codex 根据图片与动作要求填写场景，用本地程序计算骨骼层级、权重、贝塞尔关键帧、IK 和多段物理联动。详见 [分层与渲染指南](skills/shared/skeletal-motion.md)。

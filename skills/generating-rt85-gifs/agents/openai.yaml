@@ -1,4 +1,4 @@
 interface:
   display_name: "RT85 GIF Studio"
-  short_description: "为 EPOMAKER RT85 生成循环屏幕 GIF"
-  default_prompt: "Use $generating-rt85-gifs to turn my reference image into an RT85 GIF."
+  short_description: "由 Codex 本地制作 RT85 立绘骨骼动画和 320×172 循环 GIF"
+  default_prompt: "使用 $generating-rt85-gifs 为 RT85 在本地制作动态立绘 Idle 视频和无黑边循环 GIF。持物或复杂动作启用完整骨骼，优先实现指定幅度。已有循环视频直接转码。"

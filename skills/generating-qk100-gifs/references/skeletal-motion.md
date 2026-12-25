@@ -1,0 +1,1 @@
+../../shared/skeletal-motion.md
