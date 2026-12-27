@@ -8,7 +8,7 @@ import numpy as np
 import cv2 as cv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills"/"shared"))
-from skeleton import bezier, mode, solve, timeline, track, signals
+from skeleton import bezier, idle_profile, mode, solve, timeline, track, signals
 from render_motion import Layer, Scene
 from motion_example import create
 
@@ -17,10 +17,36 @@ class MotionTests(unittest.TestCase):
     def test_routing(self):
         for held in (True,False):
             for requested in ("idle","complex"):
-                expected = "full" if held or requested=="complex" else "local"
-                self.assertEqual(mode(dict(held=held,motion=requested)),expected)
+                self.assertEqual(mode(dict(held=held,motion=requested)),"full")
+        self.assertEqual(mode(dict(held=False,motion="idle",rig="local")),"local")
+        for held,motion in [(True,"idle"),(False,"complex")]:
+            with self.assertRaises(ValueError):
+                mode(dict(held=held,motion=motion,rig="local"))
         with self.assertRaises(ValueError):
             mode(dict(motion="idle"))
+
+    def test_idle_profile(self):
+        for seconds in (5, 6, 8, 12):
+            profile = idle_profile(seconds)
+            channels = signals(profile, seconds*25+1, 25)
+            self.assertEqual(len(channels["inhale"]),seconds*25)
+            self.assertFalse(np.allclose(channels["air1"],channels["air3"]))
+            self.assertFalse(np.allclose(channels["bobL"],channels["bobR"]))
+            if seconds == 8:
+                peak = np.argmax(channels["inhale"][:100])
+                for channel in ("bobL", "bobR"):
+                    self.assertEqual(np.argmax(channels[channel][:100])-peak, 6)
+
+    def test_idle_requires_attached_hierarchy(self):
+        cfg = dict(held=False,motion="idle",frames=3,fps=25,
+                   layers=[dict(bone="body")],bones=[dict(name="body",pivot=[0,0])])
+        with self.assertRaisesRegex(ValueError,"hierarchy"):
+            list(timeline(cfg))
+        cfg["bones"].append(dict(name="head",parent="body",pivot=[0,0]))
+        with self.assertRaisesRegex(ValueError,"bindings"):
+            list(timeline(cfg))
+        cfg["rig"]="local"
+        self.assertEqual(len(list(timeline(cfg))),3)
 
     def test_bone_lengths_and_bend(self):
         a,b,c = np.array([[0.,0],[6,8],[12,0]])
@@ -72,6 +98,15 @@ class MotionTests(unittest.TestCase):
             create(folder)
             for action in ("idle","complex"):
                 scene=Scene(folder/(action+".json"))
+                self.assertEqual(scene.poses[0][1]["mode"], "full")
+                if action == "idle":
+                    # Changing the delayed response should affect the rendered helmet.
+                    for spring in scene.spec["springs"]:
+                        if spring["links"][0][0]=="breathHead":
+                            spring["links"][0][3]=0
+                    alternate=folder/"no_head_response.json"
+                    alternate.write_text(json.dumps(scene.spec))
+                    self.assertFalse(np.array_equal(scene.frame(10),Scene(alternate).frame(10)))
                 np.testing.assert_array_equal(scene.frame(0),scene.frame(99))
                 self.assertFalse(np.array_equal(scene.frame(0),scene.frame(10)))
                 self.assertTrue(all(p["anchors"]["foot"]==scene.poses[0][1]["anchors"]["foot"]

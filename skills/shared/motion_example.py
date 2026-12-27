@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import random
 from PIL import Image, ImageDraw
+from skeleton import idle_profile
 
 
 def create(folder, wide=False):
@@ -108,14 +109,20 @@ def create(folder, wide=False):
                                       effector="hand",targetParent="chest"),
                               x={"wave":33},y={"wave":6},angle={"wave":27}))
         else:
-            for name in ["arm","forearm","hand"]:
-                bones.append(dict(name=name,parent="chest",pivot=at(345,305)))
+            # Apply the shared timing to this character's own dimensions and joints.
+            bones[1].update(y={"inhale":-6}, angle={"sway":1.1})
+            bones[2].update(y={"breathHead":-4,"inhale":3}, angle={"look":2.8})
+            bones.extend([dict(name="arm",parent="chest",pivot=at(345,305)),
+                          dict(name="forearm",parent="arm",pivot=at(418,305)),
+                          dict(name="hand",parent="forearm",pivot=at(418,216))])
         scene = dict(motion="complex" if moving else "idle",held=False,background="sky.png",
                      fps=20,frames=n,layers=layers,bones=bones,
                      tracks=dict(inhale=dict(cycles=2,keys=[[0,0],[.44,1],[1,0]]),
                                  tilt=dict(keys=[[0,0],[.3,-1],[.73,1],[1,0]]),
                                  wave=dict(cycles=3,keys=[[0,0],[.3,1],[.7,-1],[1,0]])),
                      anchors=dict(foot=["base",at(213,458)],wrist=["hand",at(418,216)]))
+        if not moving:
+            scene.update(idle_profile(n/scene["fps"]))
         (folder/(scene["motion"]+".json")).write_text(json.dumps(scene,indent=2)+"\n")
 
 

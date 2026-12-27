@@ -10,7 +10,37 @@ import numpy as np
 def mode(scene):
     if type(scene.get("held")) is not bool or scene.get("motion") not in ("idle", "complex"):
         raise ValueError("Declare held (boolean) and motion (idle or complex)")
-    return "full" if scene["held"] or scene["motion"] == "complex" else "local"
+    rig = scene.get("rig", "full")
+    if rig == "local" and not scene["held"] and scene["motion"] == "idle":
+        return rig
+    if rig != "full":
+        raise ValueError("Only unheld idle scenes can opt into rig=local")
+    return rig
+
+
+def idle_profile(seconds):
+    """Reusable Red Moon Queen timing. Apply amplitudes and pivots in the target rig."""
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Loop duration must be positive")
+
+    def curve(period, phase, rise=.48):
+        cycles = max(1, math.floor(seconds / period + .5))
+        return dict(cycles=cycles, phase=phase,
+                    keys=[[0,-1,[.37,0,.57,1]], [rise,1,[.38,0,.64,1]], [1,-1]])
+
+    tracks = dict(inhale=curve(4,.17,.43), sway=curve(8,.24), look=curve(4,.39),
+                  gust=curve(8/3,.26,.4), breeze=curve(4,.57,.51),
+                  offer=curve(4,.031,.45), nod=curve(8,.68))
+    springs = [
+        dict(input="inhale", links=[["bobL",.82,.62,1]]),
+        dict(input="inhale", links=[["bobR",.88,.66,1]]),
+        dict(input="inhale", links=[["breathHead",1.42,.85,1]]),
+        dict(input="offer", links=[["silk1",1.19,.8,1],["silk2",.79,.69,1]]),
+        dict(input="gust", links=[["air1",1.2,.71,1],["air2",1.05,.72,1],["air3",.83,.72,1]]),
+        dict(input="breeze", links=[["skirt1",.87,.67,1],["skirt2",.73,.67,1]]),
+        dict(input="look", links=[["hang1",1.11,.53,1],["hang2",.95,.59,1]]),
+    ]
+    return dict(tracks=tracks, springs=springs)
 
 
 def bezier(x, handles):
@@ -170,8 +200,10 @@ def timeline(scene):
         for bone in bones:
             if "ik" in bone and not {bone["name"], bone["ik"]["lower"]} <= driven:
                 raise ValueError("Each IK segment must drive a layer or weight channel")
-        if not driven - {"world"}:
-            raise ValueError("Full motion needs visible bindings")
+        children = {b["name"] for b in bones if b.get("parent","world") != "world"}
+        children.update(b["ik"]["lower"] for b in bones if "ik" in b)
+        if not driven & children:
+            raise ValueError("Full motion needs layer bindings to child bones")
     for i in range(n):
         values = {k:float(v[i % (n-1)]) for k,v in tracks.items()}
         try:
