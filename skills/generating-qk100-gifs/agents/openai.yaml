@@ -1,4 +1,4 @@
 interface:
   display_name: "QK100 Mk2 GIF Studio"
   short_description: "由 Codex 本地制作 QK100 Mk2 Spine 式骨骼动画和 135×240 循环 GIF"
-  default_prompt: "使用 $generating-qk100-gifs 为 QK100 Mk2 在本地制作无黑边循环 GIF。参考图比例不符时先裁剪或扩展重绘至屏幕比例。新制人物默认使用 Spine 式分层骨骼动画，按姿势设计全身自然联动，在小屏尺寸逐部位验收并保留可复用工程。已有循环视频直接转码。"
+  default_prompt: "使用 $generating-qk100-gifs 为 QK100 Mk2 在本地制作无黑边循环 GIF，新制 GIF 默认 8 秒。参考图比例不符时先裁剪或扩展重绘至屏幕比例。新制人物默认使用 Spine 式分层骨骼动画，按姿势设计全身自然联动，在小屏尺寸逐部位验收并保留可复用工程。已有循环视频直接转码。"
