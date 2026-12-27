@@ -1,4 +1,4 @@
 interface:
   display_name: "RT100 Pro GIF Studio"
-  short_description: "由 Codex 本地制作 RT100 Pro 立绘骨骼动画和 240×240 循环 GIF"
-  default_prompt: "使用 $generating-rt100pro-gifs 为 RT100 Pro 在本地制作分层骨骼动画和无黑边循环 GIF。新制角色使用独立图层、骨骼蒙皮和弹簧阻尼，保留可复用工程。已有循环视频直接转码。"
+  short_description: "由 Codex 本地制作 RT100 Pro Spine 式骨骼动画和 240×240 循环 GIF"
+  default_prompt: "使用 $generating-rt100pro-gifs 为 RT100 Pro 在本地制作无黑边循环 GIF。新制人物默认使用 Spine 式分层骨骼动画，按姿势设计全身自然联动，在小屏尺寸逐部位验收并保留可复用工程。已有循环视频直接转码。"
